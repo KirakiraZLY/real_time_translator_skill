@@ -1,0 +1,4 @@
+interface:
+  display_name: "Real-time Translator"
+  short_description: "Stream local speech to your own translation agent"
+  default_prompt: "Use $real-time-translator to translate a meeting and ask where to write my bilingual TXT."

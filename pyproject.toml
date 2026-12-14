@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "real-time-translator-skill"
+version = "0.1.0"
+description = "Local speech capture and streaming sentence segmentation for agent harnesses"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = []
+
+[project.optional-dependencies]
+asr = ["faster-whisper==1.2.1", "numpy>=1.24", "av>=12"]
+live = [
+  "faster-whisper==1.2.1", "numpy>=1.24", "av>=12",
+  "PyAudioWPatch>=0.2.12.6; sys_platform == 'win32'",
+  "sounddevice>=0.4.6; sys_platform != 'win32'",
+]
+
+[project.scripts]
+rtseg = "rtseg.cli:main"
+rtseg-bridge = "rtseg.bridge:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
