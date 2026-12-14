@@ -77,31 +77,65 @@ def devices():
         print(sd.query_devices())
 
 
-def read_queue(q, failed, channels, rate, deadline=None):
-    last = monotonic()
+LIVE_IDLE_SECONDS = 300
+# Per-channel RMS, -60 dBFS. A music cue also counts, regardless of ASR results.
+SOUND_RMS = 0.001
+
+
+class LiveActivity:
+    """One monotonic silence timer per live session, independent of speech recognition."""
+
+    def __init__(self):
+        self.last_sound = monotonic()
+        self.timed_out = False
+        self.frames = 0
+        self.sound = 0
+
+    def remaining(self):
+        return max(0.0, LIVE_IDLE_SECONDS - (monotonic() - self.last_sound))
+
+    def observe(self, samples, captured_at):
+        self.frames += 1
+        # Check each channel before downmixing to avoid stereo phase cancellation.
+        if samples.size and np.any(np.mean(samples * samples, axis=0) >= SOUND_RMS**2):
+            self.last_sound = captured_at
+            self.sound += 1
+
+
+def read_queue(
+    q, failed, channels, rate, deadline=None, *, activity=None, should_stop=None
+):
+    activity = activity or LiveActivity()
     while deadline is None or monotonic() < deadline:
+        if should_stop is not None and should_stop():
+            return
         if failed.is_set():
             raise RuntimeError(
                 "input overflow: reduce model size or increase --step-ms"
             )
+        left = activity.remaining()
+        if left <= 0:
+            activity.timed_out = True
+            return
+        wait = min(0.2, left)
         try:
-            data = q.get(timeout=0.2)
+            captured_at, data = q.get(timeout=wait)
         except Empty:
-            if monotonic() - last > 30:
-                raise RuntimeError(
-                    "no audio received for 30s; check playback and device"
-                )
-            continue
-        last = monotonic()
-        x = np.frombuffer(data, dtype="<i2").reshape(-1, channels)
-        mono = x.astype(np.float32).mean(axis=1) / 32768
+            # WASAPI can stop sending callbacks when playback pauses. Feed silence
+            # so the last pending sentence still finalizes promptly.
+            mono = np.zeros(max(1, round(rate * wait)), dtype=np.float32)
+        else:
+            x = np.frombuffer(data, dtype="<i2").reshape(-1, channels)
+            samples = x.astype(np.float32) / 32768
+            activity.observe(samples, captured_at)
+            mono = samples.mean(axis=1)
         frame = av.AudioFrame.from_ndarray(mono[None, :], format="fltp", layout="mono")
         frame.sample_rate = rate
         yield frame
 
 
 @contextmanager
-def capture(system, index, duration=0):
+def capture(system, index, duration=0, *, activity=None, should_stop=None):
     deadline = monotonic() + duration if duration else None
     q, failed = Queue(maxsize=300), Event()  # about 15s at 50 ms per block
 
@@ -109,9 +143,21 @@ def capture(system, index, duration=0):
         if overflow:
             failed.set()
         try:
-            q.put_nowait(bytes(data))
+            q.put_nowait((monotonic(), bytes(data)))
         except Full:
             failed.set()
+
+    def chunks(channels, rate):
+        frames = read_queue(
+            q,
+            failed,
+            channels,
+            rate,
+            deadline,
+            activity=activity,
+            should_stop=should_stop,
+        )
+        return resample(frames)
 
     if sys.platform == "win32":
         import pyaudiowpatch as pa
@@ -141,7 +187,7 @@ def capture(system, index, duration=0):
                 stream_callback=callback,
             )
             try:
-                yield resample(read_queue(q, failed, channels, rate, deadline))
+                yield chunks(channels, rate)
             finally:
                 stream.close()
     else:
@@ -164,4 +210,4 @@ def capture(system, index, duration=0):
             blocksize=rate // 20,
             callback=callback,
         ):
-            yield resample(read_queue(q, failed, 1, rate, deadline))
+            yield chunks(1, rate)

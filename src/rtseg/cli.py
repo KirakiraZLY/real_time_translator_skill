@@ -51,15 +51,25 @@ def run_audio(args, out, stack):
     print("Loading local model...", file=sys.stderr)
     origin = round(args.offset * 1000)
     session = Stream(args, out, LocalASR(args), Voice(), origin)
+    activity = None
     if args.source == "file":
         chunks = stack.enter_context(closing(audio.media(args.path, args.offset)))
     elif args.source == "pcm":
         chunks = audio.pcm()
     else:
+        activity = audio.LiveActivity()
         chunks = stack.enter_context(
-            audio.capture(args.source == "system", args.input_device, args.duration)
+            audio.capture(
+                args.source == "system",
+                args.input_device,
+                args.duration,
+                activity=activity,
+            )
         )
-        print(f"Capturing {args.source}. Press Ctrl+C to stop.", file=sys.stderr)
+        print(
+            f"Capturing {args.source}. Auto-stop after 5 minutes of silence. Press Ctrl+C to stop.",
+            file=sys.stderr,
+        )
     stop = origin + round(args.duration * 1000)
     try:
         for frame in audio.blocks(chunks):
@@ -71,6 +81,8 @@ def run_audio(args, out, stack):
     except KeyboardInterrupt:
         print("Stopping; finalizing last phrase.", file=sys.stderr)
     session.finish()
+    if activity is not None and activity.timed_out:
+        print("Stopped after 5 minutes without sound.", file=sys.stderr)
 
 
 def parser():
@@ -105,7 +117,7 @@ def parser():
         "--duration",
         type=float,
         default=0,
-        help="audio limit in seconds (0 = unlimited)",
+        help="optional total seconds (0 = no cap); mic/system stop after 5 silent minutes",
     )
     p.add_argument(
         "--model", default="base", help="local faster-whisper directory or cached name"

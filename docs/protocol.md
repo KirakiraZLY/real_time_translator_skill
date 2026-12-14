@@ -49,5 +49,5 @@ The optional `rtseg-bridge` adapter calls the argument vector following `--` wit
 
 - `rtseg --txt` appends one confirmed source line at a time. `rtseg-bridge --txt` appends translations, optionally preceded by their source lines. Use **different files**. Closing a text editor is unnecessary unless it locks the file.
 - Save source lines if recovery matters. Plain TXT does not include timing or IDs. Redirect JSONL separately for exact event replay.
-- End PCM or snapshot input by closing stdin. Send a console interrupt for live capture. Drain pending output. Check exit status for **each** process and stop the producer if its consumer fails.
+- Live mic and system inputs end normally after 300 consecutive seconds of silence or missing callbacks. Sound on any channel resets this timer even without a transcript. Treat idle EOF as a normal stop. End PCM or snapshot input by closing stdin. Send a console interrupt for live capture. Drain pending output. Check exit status for **each** process and stop the producer if its consumer fails.
 - Files are UTF-8, with LF line endings. Individual lines are flushed to the OS, not fsynced to disk. Avoid multiple writers and use a viewer that refreshes file contents.

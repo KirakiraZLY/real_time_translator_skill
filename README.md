@@ -17,6 +17,12 @@ external ASR ───────────────────→ senten
                                                   → your agent → translated TXT
 ```
 
+## Example · Korean audio to Chinese subtitles
+
+![A Bilibili video alongside a live translation window showing Korean speech and Chinese translations](examples/big_fat_fish.png)
+
+The example uses Windows playback capture and a separate desktop harness. The CLI supplies the source sentences, and the harness translates and displays them.
+
 ## Try it offline
 
 From the repository root, in an activated Python 3.10+ virtual environment. Python 3.11 is a good starting point.
@@ -41,7 +47,8 @@ rtseg system --model base --language en --txt "out/online.txt"
 - The first file command explicitly permits a model download. Substitute a directory containing a complete [faster-whisper](https://github.com/SYSTRAN/faster-whisper) model to stay local. Without `--download`, use a cached model or local directory. For file and pipe inputs only, install `".[asr]"`.
 - `mic` uses the default input. `system` uses [Windows WASAPI loopback](https://learn.microsoft.com/en-us/windows/win32/coreaudio/loopback-recording) via [PyAudioWPatch](https://github.com/s0d3s/PyAudioWPatch). Select a specific matching device with `--input-device 4`. A playback endpoint can contain other applications. It may exclude your own microphone.
 - On other systems, the microphone backend needs PortAudio. For playback capture use your own router and pipe signed 16-bit little-endian mono audio at 16 kHz into `rtseg pcm`.
-- `--duration 60` limits input in seconds. `--offset 90` seeks in a file. Ctrl+C stops capture and attempts to finalize the buffered phrase. No live audio is saved by rtseg.
+- **Live capture has no fixed time limit by default.** Both `mic` and `system` stop after **5 consecutive minutes without sound**, including when a device sends no data. Any detected sound, including music or notifications, resets the timer. The detection threshold is −60 dBFS RMS on any channel. Continuous background noise can keep capture running.
+- Press Ctrl+C to stop early or specify `--duration 60` for a 60-second limit. On exit, rtseg finalizes pending speech and closes the TXT file. The silence timeout does not apply to files or pipe inputs. Use `--offset 90` to seek in a file. No live audio is saved by rtseg.
 - Begin on CPU. A compatible NVIDIA runtime can use `--device cuda --compute-type float16`. GPU drivers, CUDA libraries and model weights are separate dependencies.
 - Use `--language en`, `de`, `zh` or another supported source language when known. Automatic detection on short windows can be unreliable. `--hotwords` supplies spelling hints.
 
