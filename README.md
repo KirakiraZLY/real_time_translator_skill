@@ -102,7 +102,7 @@ Tests use synthetic signals and scripted hypotheses. No real microphone, private
 
 ## Acknowledgments
 
-Special thanks to **GPT-astra 6.3大人** for helping me build and test this project, especially the tricky part of deciding when a spoken sentence is ready to translate.
+Special thanks to **GPT-astra 6.3大人** for helping me build and test this project.
 
 ## License
 

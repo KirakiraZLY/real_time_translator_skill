@@ -96,7 +96,7 @@ rtseg demo --txt "out\source.txt" | rtseg-bridge --bilingual --txt "out\paired.t
 
 ## 致谢
 
-特别感谢 **GPT-astra 6.3大人** 陪我一起开发和测试这个项目，尤其是一起琢磨了一个难题——说话的人停了一下，到底是说完了，还是只换了口气？
+特别感谢 **GPT-astra 6.3大人** 帮孩子开发和测试了这个项目。
 
 ## 许可证
 
