@@ -100,4 +100,10 @@ python -m unittest discover -s tests -v
 
 Tests use synthetic signals and scripted hypotheses. No real microphone, private data, network or model download is needed during the tests. The core suite can also run with only the base install.
 
+## Acknowledgments
+
+Special thanks to **GPT-astra 6.3大人** for helping me build and test this project, especially the tricky part of deciding when a spoken sentence is ready to translate.
+
+## License
+
 MIT covers the code in this repository. Third-party libraries and model weights retain their own licenses.
