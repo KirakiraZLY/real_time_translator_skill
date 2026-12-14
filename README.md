@@ -1,3 +1,7 @@
+![A Bilibili video alongside a live translation window showing Korean speech and Chinese translations](examples/big_fat_fish.png)
+
+*Korean speech with Chinese subtitles. A separate desktop harness translates and displays the sentences from Windows playback capture.*
+
 # Real-time Translator Skill
 
 **Local speech in. Committed sentences out. Your agent translates.**
@@ -16,12 +20,6 @@ external ASR ───────────────────→ senten
                                        └─ final   → append source TXT
                                                   → your agent → translated TXT
 ```
-
-## Example · Korean audio to Chinese subtitles
-
-![A Bilibili video alongside a live translation window showing Korean speech and Chinese translations](examples/big_fat_fish.png)
-
-The example uses Windows playback capture and a separate desktop harness. The CLI supplies the source sentences, and the harness translates and displays them.
 
 ## Try it offline
 
